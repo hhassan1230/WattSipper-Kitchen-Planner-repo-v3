@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WattSipper Kitchen Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#0e7c66; --green-2:#16b894; --green-ink:#0c322b;
+    --ink:#16202a; --muted:#6b7884; --faint:#9aa6b0;
+    --bg:#e9eef2; --line:#e7edf1; --line-2:#eef3f6;
+    --shadow-s:0 2px 8px rgba(16,40,52,.08);
+    --shadow:0 16px 44px rgba(16,40,52,.15);
+    --shadow-l:0 24px 60px rgba(16,40,52,.22);
+    --gold:#ffce3a; --danger:#e2553f;
+    --r:14px;
+    font-family:'Nunito','Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  ::selection{background:var(--green-2);color:#fff}
+  html,body{height:100%;margin:0;color:var(--ink);overflow:hidden;
+    background:radial-gradient(1300px 760px at 72% -12%,#f5f9fc,#e0e8ef 58%,#cdd8e0)}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
+  .app{height:100vh;display:flex;flex-direction:column}
+
+  /* ===== top bar ===== */
+  .topbar{height:60px;display:flex;align-items:center;gap:14px;padding:0 16px;color:#fff;position:relative;z-index:7;
+    background:linear-gradient(118deg,#0a2924,#0e7c66 56%,#16b894);box-shadow:0 6px 26px rgba(14,124,102,.4)}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand img{height:29px;display:block}
+  .brand .fallback{display:none;align-items:center;gap:9px}
+  .brand .fallback .m{font-size:19px;background:rgba(255,255,255,.18);width:34px;height:34px;display:grid;place-items:center;border-radius:10px}
+  .brand .divider{width:1px;height:24px;background:rgba(255,255,255,.32)}
+  .brand .sub{font-size:12.5px;font-weight:800;opacity:.92;letter-spacing:.2px;white-space:nowrap}
+  .toolset{display:flex;align-items:center;gap:8px;margin-left:6px}
+  .seg-top{display:flex;background:rgba(255,255,255,.14);border-radius:11px;padding:3px}
+  .seg-top button{border:0;background:transparent;color:#eafff7;padding:7px 13px;border-radius:8px;cursor:pointer;font-weight:800;font-size:12.5px;transition:.16s;display:flex;align-items:center;gap:6px}
+  .seg-top button.active{background:#fff;color:var(--green)}
+  .iconbtn{border:none;background:rgba(255,255,255,.14);color:#eafff7;width:36px;height:36px;border-radius:10px;cursor:pointer;
+    display:grid;place-items:center;font-size:15px;transition:.14s;position:relative}
+  .iconbtn:hover{background:rgba(255,255,255,.26)}
+  .iconbtn.on{background:#fff;color:var(--green)}
+  .iconbtn[disabled]{opacity:.4;cursor:default}
+  .iconbtn .tip,.seg-top button .tip{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#0c322b;color:#fff;
+    font-size:11px;font-weight:700;padding:4px 8px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:.14s;z-index:20}
+  .iconbtn:hover .tip,.seg-top button:hover .tip{opacity:1}
+  .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .ghost{border:none;background:rgba(255,255,255,.92);color:var(--ink);padding:9px 13px;border-radius:11px;font-weight:800;cursor:pointer;font-size:12.5px;transition:transform .08s,box-shadow .16s;display:flex;align-items:center;gap:6px}
+  .ghost:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2)}
+  .ghost:active{transform:translateY(0)}
+  .cta{background:var(--gold);color:#3a2c00;text-decoration:none;font-weight:900;padding:10px 16px;border-radius:12px;font-size:12.5px;box-shadow:0 6px 18px rgba(255,206,58,.55);transition:transform .08s,box-shadow .16s;white-space:nowrap}
+  .cta:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(255,206,58,.6)}
+
+  /* ===== layout ===== */
+  .layout{flex:1;display:flex;min-height:0;position:relative}
+  .panel{width:292px;background:rgba(255,255,255,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    padding:16px 14px;overflow-y:auto;z-index:4;border-right:1px solid var(--line);animation:slideL .4s ease both}
+  .panel.inspector{border-right:none;border-left:1px solid var(--line);animation:slideR .4s ease both}
+  @keyframes slideL{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+  @keyframes slideR{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:#d4dde3;border-radius:8px}
+  .ptitle{margin:0 0 3px;font-size:18px;font-weight:900;letter-spacing:-.2px}
+  .psub{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .catlabel{display:flex;align-items:center;gap:8px;margin:16px 2px 9px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);font-weight:900}
+  .catlabel::after{content:"";flex:1;height:1px;background:var(--line)}
+  .catlabel:first-of-type{margin-top:6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .card{position:relative;border:1px solid var(--line);background:#fff;border-radius:13px;padding:11px 6px 10px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .1s,box-shadow .18s,border-color .18s;
+    animation:pop .35s ease both}
+  @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--green-2)}
+  .card:active{transform:translateY(-1px) scale(.98)}
+  .card .ic{font-size:23px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+  .card .nm{font-size:11px;font-weight:800;text-align:center;line-height:1.15;color:#33414c}
+  .card.hero{grid-column:1/-1;background:linear-gradient(135deg,#e4fff4,#d4f0ff);border-color:var(--green-2);
+    box-shadow:0 10px 26px rgba(22,184,148,.2);flex-direction:row;gap:11px;padding:13px 14px;align-items:center}
+  .card.hero .ic{font-size:30px}
+  .card.hero .htxt{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+  .card.hero .nm{text-align:left;font-size:13px}
+  .card.hero .hsub{font-size:10.5px;color:var(--green);font-weight:800}
+  .tag{position:absolute;top:9px;right:10px;background:var(--green);color:#fff;font-size:9px;font-weight:900;padding:2px 7px;border-radius:20px;letter-spacing:.5px;box-shadow:0 2px 6px rgba(14,124,102,.4)}
+  .swrow{display:flex;gap:8px;flex-wrap:wrap}
+  .sw{width:32px;height:32px;border-radius:9px;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px var(--line);transition:transform .1s,box-shadow .14s;position:relative}
+  .sw:hover{transform:scale(1.12)}
+  .sw.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--green);transform:scale(1.06)}
+  .sw.active::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+
+  /* ===== inspector ===== */
+  .psec{margin:16px 0 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);font-weight:900}
+  .selhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .selhead .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#e4fff4,#d4f0ff);display:grid;place-items:center;font-size:22px;flex:none}
+  .selhead h2{margin:0;font-size:16px;font-weight:900;line-height:1.1}
+  .selhead .meta{font-size:11px;color:var(--muted);font-weight:700}
+  .btnrow{display:flex;gap:7px;margin-bottom:4px;flex-wrap:wrap}
+  .btnrow button{flex:1;padding:9px 4px;font-size:12px;border-radius:10px;font-weight:800;cursor:pointer;border:1px solid var(--line);background:#fff;transition:.12s;display:flex;align-items:center;justify-content:center;gap:5px}
+  .btnrow button:hover{transform:translateY(-1px);box-shadow:var(--shadow-s);border-color:var(--green-2)}
+  .btnrow .danger{border:1px solid #f1c5bd;background:#fff5f3;color:var(--danger)}
+  .btnrow .danger:hover{background:#ffe9e5;border-color:#e2553f}
+  .seg{display:flex;gap:5px;background:#edf2f5;padding:4px;border-radius:12px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 4px;border-radius:9px;cursor:pointer;font-weight:800;font-size:13px;transition:.12s}
+  .seg button.active{background:#fff;color:var(--green);box-shadow:0 2px 7px rgba(0,0,0,.1)}
+  .chipcol{display:flex;flex-direction:column;gap:8px}
+  .modelchip{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;cursor:pointer;display:flex;align-items:center;gap:11px;transition:.15s}
+  .modelchip:hover{transform:translateY(-1px);border-color:var(--green-2);box-shadow:var(--shadow-s)}
+  .modelchip .mi{width:34px;height:34px;border-radius:9px;background:#eef3f6;display:grid;place-items:center;font-size:17px;flex:none}
+  .modelchip .mt strong{font-size:13px;display:block}.modelchip .mt span{font-size:11px;color:var(--muted)}
+  .modelchip.active{border-color:var(--green);box-shadow:0 0 0 2px rgba(14,124,102,.16)}
+  .modelchip.active .mi{background:var(--green);color:#fff}
+  .blurb{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.45}
+  .toggle{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:10px;cursor:pointer;font-weight:800;font-size:13px;transition:.14s;user-select:none}
+  .toggle:hover{border-color:var(--green-2)}
+  .toggle .tl{display:flex;align-items:center;gap:8px}
+  .toggle .pill{width:42px;height:24px;border-radius:20px;background:#d6dde2;position:relative;transition:.2s;flex:none}
+  .toggle .pill::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);transition:.2s}
+  .toggle.on{border-color:var(--green-2)}.toggle.on .pill{background:var(--green-2)}.toggle.on .pill::after{left:20px}
+
+  /* savings card */
+  .energy{margin-top:18px;background:linear-gradient(158deg,#0a2c25,#0e7c66);color:#eafff7;border-radius:16px;padding:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .energy::before{content:"";position:absolute;top:-40px;right:-30px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,58,.35),transparent 70%)}
+  .energy h3{margin:0 0 4px;font-size:13px;font-weight:900;display:flex;align-items:center;gap:7px;letter-spacing:.2px;position:relative}
+  .stat{display:flex;align-items:baseline;gap:9px;margin:6px 0 12px;position:relative}
+  .stat .big{font-size:34px;font-weight:900;color:var(--gold);line-height:.9;letter-spacing:-1px}
+  .stat .lbl{font-size:11px;opacity:.9;line-height:1.25}
+  .slider{width:100%;margin:4px 0 2px;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:rgba(255,255,255,.22);outline:none}
+  .slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff}
+  .slider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid #fff}
+  .srow{display:flex;justify-content:space-between;font-size:11px;opacity:.92;font-weight:800;margin-top:2px}
+  .energy ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;position:relative}
+  .energy li{display:flex;gap:8px;font-size:11.5px;line-height:1.4}
+  .energy .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);margin-top:4px;flex:none}
+  .energy .cta{display:block;text-align:center;margin-top:13px;position:relative}
+  .disc{font-size:9.5px;opacity:.68;margin-top:9px;line-height:1.4;position:relative}
+  .muted-note{font-size:11px;color:var(--muted);margin:13px 2px 0;line-height:1.45}
+  .emptyhint{border:1.5px dashed #c5d2da;border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.5;background:rgba(255,255,255,.5)}
+  .emptyhint .e{font-size:26px;display:block;margin-bottom:6px}
+
+  /* ===== stage ===== */
+  .stage{flex:1;position:relative;min-width:0;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:100%;touch-action:none}
+  .legend{position:absolute;bottom:14px;left:14px;display:none;gap:6px;flex-wrap:wrap;max-width:60%;pointer-events:none}
+  .legend.show{display:flex}
+  .legend .k{background:rgba(16,32,41,.74);color:#fff;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700;backdrop-filter:blur(6px);display:flex;align-items:center;gap:5px}
+  .legend .k b{background:rgba(255,255,255,.22);padding:1px 6px;border-radius:5px;font-size:10px;font-weight:800}
+  .pieces{position:absolute;top:14px;left:14px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);color:var(--ink);
+    padding:7px 13px;border-radius:30px;font-size:12px;font-weight:800;box-shadow:var(--shadow-s);display:flex;align-items:center;gap:7px}
+  .pieces .pdot{width:7px;height:7px;border-radius:50%;background:var(--green-2)}
+  /* on-object contextual toolbar */
+  .ctxbar{position:absolute;display:none;z-index:6;pointer-events:none}
+  .ctxbar.show{display:block}
+  .ctxbar .wrap{display:flex;gap:3px;background:rgba(20,34,43,.92);backdrop-filter:blur(10px);padding:5px;border-radius:13px;
+    box-shadow:var(--shadow-l);pointer-events:auto;transform:translateX(-50%);position:relative;animation:ctxin .16s ease}
+  @keyframes ctxin{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .ctxbar .wrap::after{content:"";position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(20,34,43,.92);border-bottom:0}
+  .ctxbar button{border:0;background:transparent;color:#dfe7ec;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:15px;display:grid;place-items:center;transition:.12s;position:relative}
+  .ctxbar button:hover{background:rgba(255,255,255,.16);color:#fff}
+  .ctxbar button.del:hover{background:var(--danger);color:#fff}
+  .ctxbar button.act{background:var(--green-2);color:#fff}
+  .ctxbar .sep{width:1px;background:rgba(255,255,255,.16);margin:4px 2px}
+  .ctxbar .lab{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);background:#0c322b;color:#fff;font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s}
+  .ctxbar button:hover .lab{opacity:1}
+
+  .loader{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(760px 540px at 50% 38%,#f3f8fb,#dce6ed);z-index:9;transition:opacity .45s}
+  .loader .ring{width:52px;height:52px;border:5px solid #cfe8e0;border-top-color:var(--green);border-radius:50%;margin:0 auto 14px;animation:spin .9s linear infinite}
+  .loader .t{font-weight:900;color:var(--green);font-size:15px;text-align:center}
+  .loader .s{font-size:12px;color:var(--muted);margin-top:4px;text-align:center}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:absolute;top:64px;left:50%;transform:translateX(-50%) translateY(-80px);background:#16202a;color:#fff;padding:10px 17px;border-radius:30px;font-size:12.5px;font-weight:800;opacity:0;transition:.32s cubic-bezier(.2,.8,.3,1);z-index:8;pointer-events:none;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast .ti{color:var(--green-2)}
+
+  /* ===== game feel ===== */
+  .starbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.86);backdrop-filter:blur(10px);padding:7px 14px;border-radius:30px;box-shadow:var(--shadow-s)}
+  .starbar .stars{display:flex;gap:2px;font-size:19px;line-height:1}
+  .starbar .st{color:#cfd8de;transition:color .25s,text-shadow .25s;display:inline-block}
+  .starbar .st.on{color:var(--gold);text-shadow:0 0 10px rgba(255,206,58,.8)}
+  .starbar .stars.pop .st.on{animation:starpop .55s ease}
+  @keyframes starpop{30%{transform:scale(1.5) rotate(-10deg)}60%{transform:scale(.9)}100%{transform:scale(1)}}
+  .starbar .stip{font-size:11.5px;font-weight:800;color:var(--muted);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .coach{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(12,50,43,.92);color:#eafff7;
+    padding:10px 18px;border-radius:30px;font-size:13px;font-weight:800;box-shadow:var(--shadow);backdrop-filter:blur(6px);
+    border:1px solid rgba(22,184,148,.55);transition:opacity .4s,transform .4s;pointer-events:none;white-space:nowrap;animation:coachin .5s ease}
+  @keyframes coachin{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .coach.done{opacity:0;transform:translateX(-50%) translateY(12px)}
+  .cf{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;z-index:7;pointer-events:none;animation:cffall linear forwards}
+  @keyframes cffall{to{transform:translateY(105vh) rotate(720deg)}}
+  .toast.gold{background:linear-gradient(135deg,#7c6304,#c9a227);box-shadow:0 8px 26px rgba(201,162,39,.55)}
+
+  /* ===== mobile ===== */
+  .mobtabs{display:none}
+  @media(max-width:1040px){.panel{width:240px}}
+  @media(max-width:860px){
+    .layout{flex-direction:column}
+    .panel{position:absolute;top:0;bottom:0;width:84%;max-width:330px;z-index:20;box-shadow:var(--shadow-l);transform:translateX(-110%);transition:transform .28s}
+    .panel.inspector{right:0;left:auto;transform:translateX(110%)}
+    .panel.open{transform:translateX(0)}
+    .mobtabs{display:flex;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);gap:8px;z-index:15}
+    .mobtabs button{border:none;background:#16202a;color:#fff;font-weight:800;font-size:12.5px;padding:11px 16px;border-radius:30px;box-shadow:var(--shadow);cursor:pointer}
+    .legend{display:none!important}.brand .sub{display:none}.brand .divider{display:none}
+    .starbar .stip{display:none}
+    .right .ghost span.t{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <img src="https://www.wattsipper.com/assets/WattsipperAlt-Ct9drQlC.svg" alt="WattSipper"
+           onerror="this.style.display='none';document.getElementById('brandFallback').style.display='flex'">
+      <span class="fallback" id="brandFallback"><span class="m">⚡</span><strong style="font-size:17px">WattSipper</strong></span>
+      <span class="divider"></span><span class="sub">Kitchen Planner</span>
+    </div>
+    <div class="toolset">
+      <div class="seg-top">
+        <button id="v3d" class="active">◳ 3D<span class="tip">3D view</span></button>
+        <button id="vtop">▦ Top<span class="tip">Top-down view</span></button>
+      </div>
+      <button class="iconbtn" id="snap" title="Snap to grid">🧲<span class="tip">Snap to grid (G)</span></button>
+      <button class="iconbtn" id="undo" disabled>↶<span class="tip">Undo (⌘Z)</span></button>
+      <button class="iconbtn" id="reset">⟲<span class="tip">Reset camera</span></button>
+      <button class="iconbtn" id="mute">🔊<span class="tip">Sound on/off</span></button>
+    </div>
+    <div class="right">
+      <button class="ghost" id="snapshot">⤓<span class="t">&nbsp;Snapshot</span></button>
+      <button class="ghost" id="clear">Clear</button>
+      <a class="cta" href="https://www.wattsipper.com/products" target="_blank" rel="noreferrer">Shop 120V Ranges →</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="panel" id="leftPanel">
+      <h2 class="ptitle">Build Mode</h2>
+      <p class="psub">Tap a piece to drop it in, then drag it to design your kitchen.</p>
+      <div id="catalog"></div>
+      <h3 class="psec">Flooring</h3><div class="swrow" id="floors"></div>
+      <h3 class="psec">Wall color</h3><div class="swrow" id="walls"></div>
+    </aside>
+
+    <div class="stage" id="stage">
+      <div class="pieces" id="pieces"><span class="pdot"></span><span id="piecesN">0 pieces</span></div>
+      <div class="starbar" id="starbar">
+        <span class="stars" id="starwrap"><span class="st" id="st1">★</span><span class="st" id="st2">★</span><span class="st" id="st3">★</span></span>
+        <span class="stip" id="stip">Build your dream kitchen</span>
+      </div>
+      <div class="coach" id="coach"></div>
+      <div class="legend">
+        <span class="k"><b>Drag</b> move</span>
+        <span class="k"><b>R</b> rotate</span>
+        <span class="k"><b>Del</b> remove</span>
+        <span class="k"><b>Scroll</b> zoom</span>
+      </div>
+      <div class="ctxbar" id="ctxbar"><div class="wrap" id="ctxwrap"></div></div>
+      <div class="toast" id="toast"></div>
+      <div class="loader" id="loader"><div><div class="ring"></div>
+        <div class="t">Loading WattSipper models…</div><div class="s">Preparing your kitchen</div></div></div>
+    </div>
+
+    <aside class="panel inspector" id="inspector"></aside>
+  </div>
+
+  <div class="mobtabs">
+    <button id="mBuild">🧱 Build</button>
+    <button id="mEdit">⚙ Edit</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+/* ===== Embedded WattSipper GLB models (base64) ===== */
+const MODEL_B64 = { tem605: "__B64_605__", tem205: "__B64_205__" };
+/* =================================================== */
+
+const IN=0.0254, CH=0.91, CD=0.61, PRODUCT='https://www.wattsipper.com/products';
+const ROOM={width:6,depth:5,height:2.6};
+const SIZES=[
+  {id:20,label:'20"',blurb:'Compact — perfect for apartments, ADUs and tight galley kitchens.'},
+  {id:24,label:'24"',blurb:'The flexible mid-size — fits a dishwasher-width gap.'},
+  {id:30,label:'30"',blurb:'Full-size cooking power on a standard 120V outlet.'}];
+const MODELS=[
+  {id:'tem605',label:'WattSipper Pro',blurb:'Full-feature 120V range, glossy front.',icon:'🔥'},
+  {id:'tem205',label:'WattSipper Classic',blurb:'Clean classic styling, induction top.',icon:'✨'}];
+const FLOORS=[{id:'oak',c:0xd8b384},{id:'walnut',c:0x6f4a30},{id:'tile',c:0xdfe4e8},{id:'slate',c:0x565b61}];
+const WALLS=[{id:'cloud',c:0xeef1f4},{id:'sage',c:0xc7d2bf},{id:'clay',c:0xe2c9b8},{id:'ink',c:0x29303a}];
+const ICON={range:'🍳',baseCabinet:'🗄️',counterRun:'🧱',island:'🏝️',sink:'🚰',fridge:'🧊',upperCabinet:'📦',stool:'🪑',plant:'🪴'};
+const NAME={range:'WattSipper 120V Range',baseCabinet:'Base Cabinet',counterRun:'Counter Run',island:'Kitchen Island',sink:'Sink Base',fridge:'Refrigerator',upperCabinet:'Upper Cabinet',stool:'Bar Stool',plant:'Potted Plant'};
+const CATEGORIES=[
+  {label:'Cooking',items:['range']},
+  {label:'Cabinets & Counters',items:['baseCabinet','counterRun','island','upperCabinet']},
+  {label:'Fixtures',items:['sink','fridge']},
+  {label:'Finishing touches',items:['stool','plant']}];
+const BENEFITS=[
+  ['Plugs into a standard 120V outlet','No costly 240V electrician rewire'],
+  ['Induction efficiency','~85% of energy reaches the pan vs ~40% for gas'],
+  ['Install anywhere','Apartments, ADUs, rentals & new builds']];
+
+/* ---------- decode models ---------- */
+function b64ToBuf(b64){const bin=atob(b64),len=bin.length,bytes=new Uint8Array(len);for(let i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);return bytes.buffer;}
+const MODEL_BUF={};for(const k in MODEL_B64){try{MODEL_BUF[k]=b64ToBuf(MODEL_B64[k]);}catch(e){}}
+
+/* ---------- renderer / scene ---------- */
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05; renderer.physicallyCorrectLights=true;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
+const target=new THREE.Vector3(0,0.62,0);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b0a3,0.35));
+const key=new THREE.DirectionalLight(0xfff4e6,2.1); key.position.set(5.5,8.5,4.5); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);
+const sc=key.shadow.camera; sc.left=-7;sc.right=7;sc.top=7;sc.bottom=-7;sc.near=0.5;sc.far=30;
+key.shadow.bias=-0.0004; key.shadow.normalBias=0.02; scene.add(key);
+const rim=new THREE.DirectionalLight(0xdce8ff,0.6); rim.position.set(-6,4,-5); scene.add(rim);
+
+/* ---------- room ---------- */
+const floorMat=new THREE.MeshStandardMaterial({color:FLOORS[0].c,roughness:.78,metalness:0});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width,ROOM.depth),floorMat);
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const planks=new THREE.Group();
+for(let i=1;i<Math.round(ROOM.width/0.4);i++){const g=new THREE.Mesh(new THREE.PlaneGeometry(0.006,ROOM.depth),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.07}));g.rotation.x=-Math.PI/2;g.position.set(-ROOM.width/2+i*0.4,0.001,0);planks.add(g);}
+scene.add(planks);
+const grid=new THREE.GridHelper(ROOM.width,Math.round(ROOM.width/0.3),0x0e7c66,0x9fb1bd);
+grid.material.opacity=.5;grid.material.transparent=true;grid.position.y=0.002;scene.add(grid);
+const wallMat=new THREE.MeshStandardMaterial({color:WALLS[0].c,roughness:.96});
+const backWall=new THREE.Mesh(new THREE.BoxGeometry(ROOM.width,ROOM.height,0.1),wallMat);
+backWall.position.set(0,ROOM.height/2,-ROOM.depth/2); backWall.receiveShadow=true; scene.add(backWall);
+const leftWall=new THREE.Mesh(new THREE.BoxGeometry(0.1,ROOM.height,ROOM.depth),wallMat.clone());
+leftWall.position.set(-ROOM.width/2,ROOM.height/2,0); leftWall.receiveShadow=true; scene.add(leftWall);
+const bbMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
+const bb1=new THREE.Mesh(new THREE.BoxGeometry(ROOM.width,0.1,0.03),bbMat); bb1.position.set(0,0.05,-ROOM.depth/2+0.07); scene.add(bb1);
+const bb2=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.1,ROOM.depth),bbMat); bb2.position.set(-ROOM.width/2+0.07,0.05,0); scene.add(bb2);
+// Window: frame sits just off the wall, glass pane clearly in front of the frame
+// (distinct depths avoid z-fighting / flicker).
+const winFrame=new THREE.Mesh(new THREE.BoxGeometry(1.72,1.12,0.02),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}));
+winFrame.position.set(1.5,1.55,-ROOM.depth/2+0.07); scene.add(winFrame);
+const window1=new THREE.Mesh(new THREE.PlaneGeometry(1.58,0.98),new THREE.MeshStandardMaterial({color:0xeaf4ff,emissive:0xbfe0ff,emissiveIntensity:.6,roughness:.2}));
+window1.position.set(1.5,1.55,-ROOM.depth/2+0.10); scene.add(window1);
+
+/* ---------- furniture builders ---------- */
+const COUNTERTOP=0x2c3035, HANDLE=0xb6bcc2, CAB=0xe9e4da;
+function box(w,h,d,color,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:o.rough??.6,metalness:o.metal??.05}));m.castShadow=true;m.receiveShadow=true;return m;}
+function counterTop(w,h,d){const t=box(w+0.02,0.04,d+0.02,COUNTERTOP,{metal:.15,rough:.3});t.position.y=h+0.02;return t;}
+function handles(g,w,h,d,n){const xs=n===2?[-w*0.2,w*0.2]:[w*0.3];xs.forEach(x=>{const hh=box(0.015,0.12,0.015,HANDLE,{metal:.8,rough:.3});hh.position.set(x,h*0.55,d/2+0.015);g.add(hh);});}
+function buildFurniture(type){
+  const g=new THREE.Group(); let dims=[0.6,CH,CD];
+  if(type==='baseCabinet'||type==='counterRun'||type==='sink'){
+    const w=type==='counterRun'?1.2:(type==='sink'?0.9:0.6),h=CH,d=CD;
+    const cab=box(w,h,d,CAB,{rough:.7});cab.position.y=h/2;g.add(cab);g.add(counterTop(w,h,d));handles(g,w,h,d,type==='counterRun'?2:1);
+    if(type==='sink'){const basin=box(w*0.55,0.06,d*0.55,0xc7ccd1,{metal:.9,rough:.2});basin.position.y=h+0.03;g.add(basin);
+      const fa=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.16,14),new THREE.MeshStandardMaterial({color:0xb6bcc2,metalness:.9,roughness:.15}));fa.position.set(0,h+0.09,-d*0.18);g.add(fa);
+      const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.12,14),new THREE.MeshStandardMaterial({color:0xb6bcc2,metalness:.9,roughness:.15}));sp.position.set(0,h+0.17,-d*0.13);sp.rotation.x=Math.PI/3;g.add(sp);}
+    dims=[w,h,d];
+  } else if(type==='island'){const w=1.4,h=CH,d=0.9;const cab=box(w,h,d,0xdfd8cb,{rough:.7});cab.position.y=h/2;g.add(cab);
+    const t=box(w+0.18,0.05,d+0.12,COUNTERTOP,{metal:.2,rough:.28});t.position.y=h+0.02;g.add(t);handles(g,w,h,d,2);dims=[w+0.18,h,d+0.12];
+  } else if(type==='fridge'){const w=0.91,h=1.78,d=0.7;const b=box(w,h,d,0xcdd3d8,{metal:.7,rough:.3});b.position.y=h/2;g.add(b);
+    const seam=box(w*0.99,0.008,0.004,0x8b9298);seam.position.set(0,h*0.62,d/2+0.002);g.add(seam);
+    [h*0.4,h*0.82].forEach(y=>{const hh=box(0.022,h*0.16,0.022,HANDLE,{metal:.85,rough:.25});hh.position.set(w*0.4,y,d/2+0.02);g.add(hh);});dims=[w,h,d];
+  } else if(type==='upperCabinet'){const w=0.8,h=0.7,d=0.33;const b=box(w,h,d,0xefeae1,{rough:.7});b.position.y=CH+0.55+h/2;g.add(b);
+    const hh=box(0.015,0.1,0.015,HANDLE,{metal:.8});hh.position.set(0,CH+0.55+h*0.18,d/2+0.015);g.add(hh);dims=[w,h,d];
+  } else if(type==='stool'){const w=0.36,h=0.7,d=0.36;const seat=new THREE.Mesh(new THREE.CylinderGeometry(w*0.5,w*0.5,0.06,28),new THREE.MeshStandardMaterial({color:0x9a7b56,roughness:.55}));seat.position.y=h-0.04;seat.castShadow=true;g.add(seat);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,h-0.04,12),new THREE.MeshStandardMaterial({color:0x3a3d42,metalness:.6,roughness:.4}));leg.position.set(sx*w*0.32,(h-0.04)/2,sz*d*0.32);leg.castShadow=true;g.add(leg);});dims=[w,h,d];
+  } else if(type==='plant'){const w=0.4;const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.12,0.28,20),new THREE.MeshStandardMaterial({color:0xb9613f,roughness:.7}));pot.position.y=0.14;pot.castShadow=true;g.add(pot);
+    for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,12),new THREE.MeshStandardMaterial({color:i%2?0x3f8f57:0x4fae66,roughness:.6}));leaf.scale.set(1,1.5,1);leaf.position.set((Math.random()-0.5)*0.22,0.42+Math.random()*0.18,(Math.random()-0.5)*0.22);leaf.castShadow=true;g.add(leaf);}dims=[w,0.7,w];}
+  g.userData.dims=dims;return g;
+}
+function ring(r,color,op){const m=new THREE.Mesh(new THREE.RingGeometry(r,r+0.045,56),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=0.013;return m;}
+
+/* ---------- GLB range ---------- */
+const gltfLoader=new THREE.GLTFLoader();
+function buildRangeGLB(item,onReady){
+  const buf=MODEL_BUF[item.model]||MODEL_BUF.tem605;
+  if(!buf){const fb=box(item.sizeIn*IN,CH,CD,0xb9bfc6,{metal:.6,rough:.35});fb.position.y=CH/2;const wrap=new THREE.Group();wrap.add(fb);wrap.userData.dims=[item.sizeIn*IN,CH,CD];onReady(wrap,null,null);return;}
+  gltfLoader.parse(buf,'',gltf=>{
+    const root=gltf.scene;
+    root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    root.updateWorldMatrix(true,true);
+    const bbox=new THREE.Box3().setFromObject(root);
+    const size=new THREE.Vector3(),center=new THREE.Vector3();bbox.getSize(size);bbox.getCenter(center);
+    const s=size.x>0?(item.sizeIn*IN)/size.x:1;
+    const wrap=new THREE.Group();root.scale.setScalar(s);root.position.set(-center.x*s,-bbox.min.y*s,-center.z*s);wrap.add(root);
+    wrap.userData.dims=[item.sizeIn*IN,size.y*s,size.z*s];
+    let mixer=null,action=null;
+    if(gltf.animations&&gltf.animations.length){mixer=new THREE.AnimationMixer(root);action=mixer.clipAction(gltf.animations[0]);action.loop=THREE.LoopOnce;action.clampWhenFinished=true;action.play();action.paused=true;action.time=0;}
+    onReady(wrap,mixer,action);
+  },err=>{const fb=box(item.sizeIn*IN,CH,CD,0xb9bfc6,{metal:.6,rough:.35});fb.position.y=CH/2;const wrap=new THREE.Group();wrap.add(fb);wrap.userData.dims=[item.sizeIn*IN,CH,CD];onReady(wrap,null,null);});
+}
+
+/* ---------- state ---------- */
+let items=[], selectedId=null, hoverId=null, idc=1, snapOn=false;
+let pokeCandidate=false, interacted=false, floorChanged=false, wallChanged=false;
+window.addEventListener('pointerdown',()=>{interacted=true;},{capture:true,once:true});
+window.addEventListener('keydown',()=>{interacted=true;},{capture:true,once:true});
+
+/* =================== GAME FEEL (Miyamoto pass) =================== */
+/* Audio: synthesized SFX, no assets. Lazy AudioContext (created on gesture). */
+let actx=null, muted=false;
+function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}
+  if(actx&&actx.state==='suspended'){try{actx.resume();}catch(e){}}return actx;}
+function tone(f0,f1,dur,type,vol,delay){const c=ac();if(!c)return;const t0=c.currentTime+(delay||0);
+  const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(f0,1),t0);
+  if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t0+dur);
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.03);}
+function nz(dur,vol,freq,q,delay){const c=ac();if(!c)return;const t0=c.currentTime+(delay||0);
+  const n=Math.max(1,Math.floor(c.sampleRate*dur));const buf=c.createBuffer(1,n,c.sampleRate);
+  const d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';
+  f.frequency.value=freq||800;f.Q.value=q||1;const g=c.createGain();g.gain.value=vol;
+  s.connect(f);f.connect(g);g.connect(c.destination);s.start(t0);}
+const SFX={
+  pop(){tone(320,680,0.09,'sine',0.12);},
+  thunk(){tone(150,85,0.12,'triangle',0.22);nz(0.05,0.08,300,0.8);},
+  click(){tone(950,950,0.035,'square',0.05);},
+  poof(){nz(0.25,0.14,500,0.6);},
+  whoosh(){nz(0.3,0.08,350,0.8);},
+  add(){tone(480,920,0.12,'sine',0.1);},
+  boing(){tone(240,170,0.08,'sine',0.1);tone(170,330,0.12,'sine',0.1,0.08);},
+  ding(){tone(880,880,0.35,'sine',0.09);tone(1318,1318,0.45,'sine',0.06,0.02);},
+  shutter(){nz(0.05,0.16,1600,2);tone(700,700,0.03,'square',0.05);},
+  star(n){const notes=n>=3?[523,659,784,1047]:[523,659,784];notes.forEach((f,i)=>tone(f,f,0.1,'sine',0.09,i*0.07));}
+};
+function sfx(name,arg){if(muted||!interacted)return;try{SFX[name](arg);}catch(e){}}
+
+/* Particles: short-lived THREE.Points bursts + steam emitters. */
+const parts=[];
+function burst(x,y,z,o){o=o||{};if(parts.length>60)return;
+  const n=o.count||12;const pos=new Float32Array(n*3);const vel=[];
+  for(let i=0;i<n;i++){pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
+    const a=Math.random()*Math.PI*2,r=(o.spread!==undefined?o.spread:0.5)*(0.4+Math.random()*0.6);
+    vel.push([Math.cos(a)*r,(o.up!==undefined?o.up:0.8)*(0.5+Math.random()*0.8),Math.sin(a)*r]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const m=new THREE.PointsMaterial({color:o.color!==undefined?o.color:0xffffff,size:o.size||0.05,
+    transparent:true,opacity:o.opacity!==undefined?o.opacity:0.9,depthWrite:false});
+  const p=new THREE.Points(g,m);scene.add(p);
+  parts.push({p,vel,age:0,life:o.life||0.8,grav:o.grav!==undefined?o.grav:-1.8,o0:m.opacity});}
+function updParts(dt){for(let i=parts.length-1;i>=0;i--){const s=parts[i];s.age+=dt;
+  const arr=s.p.geometry.attributes.position.array;
+  for(let j=0;j<s.vel.length;j++){s.vel[j][1]+=s.grav*dt;
+    arr[j*3]+=s.vel[j][0]*dt;arr[j*3+1]+=s.vel[j][1]*dt;arr[j*3+2]+=s.vel[j][2]*dt;}
+  s.p.geometry.attributes.position.needsUpdate=true;
+  s.p.material.opacity=Math.max(0,s.o0*(1-s.age/s.life));
+  if(s.age>=s.life){scene.remove(s.p);s.p.geometry.dispose();s.p.material.dispose();parts.splice(i,1);}}}
+function emitSteam(){items.forEach(it=>{if(it.type==='range'&&it.ovenOpen){
+  const d=it.group.userData.dims||[0.6,1,0.6];
+  const rc=it.feel?it.feel.rotCur:it.rot;const fx=Math.sin(rc),fz=Math.cos(rc);
+  burst(it.x+fx*d[2]*0.28+(Math.random()-0.5)*0.12,(d[1]||1)*0.6,it.z+fz*d[2]*0.28+(Math.random()-0.5)*0.12,
+    {count:3,color:0xf2f6f8,size:0.07,up:0.4,grav:0.15,life:1.2,spread:0.05,opacity:0.5});}});}
+
+/* Feel: per-item springs for lift, scale pop, eased rotation, poke wobble. */
+function updFeel(it,dt){const f=it.feel;if(!f)return;const g=it.group;
+  f.vy+=(f.ty-f.y)*90*dt;f.vy*=Math.exp(-12*dt);f.y+=f.vy*dt;
+  f.vs+=(1-f.s)*120*dt;f.vs*=Math.exp(-14*dt);f.s+=f.vs*dt;
+  f.rotCur+=(it.rot-f.rotCur)*Math.min(1,14*dt);
+  const tiltT=(dragItem===it&&mode==='drag')?0.06:0;
+  f.tilt+=(tiltT-f.tilt)*Math.min(1,10*dt);
+  let wobble=0;
+  if(f.wob>0){f.wobT+=dt;f.wob=Math.max(0,f.wob-dt*1.8);wobble=Math.sin(f.wobT*24)*0.08*f.wob;}
+  g.position.y=f.y;g.rotation.y=f.rotCur;g.rotation.z=f.tilt+wobble;
+  g.scale.setScalar(Math.max(0.05,f.s));}
+function applyOvenLight(it){
+  if(it.ovenOpen&&!it.ovenLight){it.ovenLight=new THREE.PointLight(0xff9040,0.8,1.4);
+    const d=it.group.userData.dims||[0.6,1,0.6];it.ovenLight.position.set(0,0.32,d[2]*0.3);it.group.add(it.ovenLight);}
+  else if(!it.ovenOpen&&it.ovenLight){it.group.remove(it.ovenLight);it.ovenLight=null;}}
+
+/* Score: live kitchen rating — the "goal" layer. */
+let lastStars=0, achieved3=false;
+function distI(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
+function touching(a,b){const A=footHalf(a),B=footHalf(b);
+  const dx=Math.abs(a.x-b.x)-(A.hx+B.hx),dz=Math.abs(a.z-b.z)-(A.hz+B.hz);
+  return (dx<=0.09&&dz<=-0.02)||(dz<=0.09&&dx<=-0.02);}
+function evalKitchen(){
+  const range=items.find(i=>i.type==='range');
+  const sink=items.find(i=>i.type==='sink'),fridge=items.find(i=>i.type==='fridge');
+  let score=0;const tips=[];
+  if(range)score+=2;else tips.push('Add a WattSipper range from Build Mode 🍳');
+  if(sink)score+=1;else tips.push('Every kitchen needs a sink 🚰');
+  if(fridge)score+=1;else tips.push('Add a refrigerator 🧊');
+  let triangleOK=false;
+  if(range&&sink&&fridge){
+    const legs=[distI(range,sink),distI(range,fridge),distI(sink,fridge)];
+    triangleOK=legs.every(L=>L>=1.0&&L<=3.2);
+    if(triangleOK)score+=1.5;else tips.push('Aim for 1–3 m between range, sink & fridge 📐');}
+  const counterAdj=range&&items.some(i=>['baseCabinet','counterRun','island','sink'].includes(i.type)&&touching(range,i));
+  if(counterAdj)score+=1;else if(range)tips.push('Give the chef counter space beside the range 🧱');
+  if(items.some(i=>i.type==='upperCabinet'))score+=0.5;else tips.push('Upper cabinets add storage 📦');
+  if(items.some(i=>i.type==='stool'))score+=0.5;else tips.push('A stool makes it social 🪑');
+  if(items.some(i=>i.type==='plant'))score+=0.5;else tips.push('A plant makes it cozy 🪴');
+  const stars=!range?0:score>=7?3:score>=4.5?2:1;
+  for(let i=1;i<=3;i++)document.getElementById('st'+i).classList.toggle('on',stars>=i);
+  document.getElementById('stip').textContent=tips[0]||'Perfection! Take a snapshot 📸';
+  if(stars>lastStars){sfx('star',stars);
+    const w=document.getElementById('starwrap');w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
+    if(stars===3&&!achieved3){achieved3=true;confetti();award('dream','Dream Kitchen — 3 stars!','🌟');coach('stars');}}
+  if(triangleOK)award('triangle',"Chef's Triangle",'📐');
+  if(range&&sink&&fridge&&counterAdj&&items.some(i=>i.type==='upperCabinet')&&items.some(i=>i.type==='stool')&&items.some(i=>i.type==='plant'))award('fullhouse','Full House','🏠');
+  lastStars=stars;}
+
+/* Achievements: one-shot rewards with gold toasts. */
+const got=new Set();
+function award(id,label,emoji){if(got.has(id))return;got.add(id);
+  const t=document.getElementById('toast');t.innerHTML='🏆 '+emoji+' '+label;
+  t._lock=Date.now(); // achievements own the toast for a moment
+  t.classList.add('show','gold');clearTimeout(t._t);
+  t._t=setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.classList.remove('gold'),350);},2400);
+  sfx('ding');}
+function checkDesigner(){if(floorChanged&&wallChanged)award('designer','Interior Designer','🎨');}
+
+/* Coach: teach through play — one contextual hint at a time. */
+const coachSteps=[
+  {id:'drag',t:'👋 Drag the range around — try it!'},
+  {id:'rotate',t:'Nice! Press R (or ⟳ above it) to rotate'},
+  {id:'build',t:'Add pieces from Build Mode — the stars are watching ⭐'},
+  {id:'stars',t:'Fill all 3 stars to design the dream kitchen'}];
+let coachI=0;
+function showCoach(){const el=document.getElementById('coach');
+  if(coachI>=coachSteps.length){el.classList.add('done');
+    const lg=document.querySelector('.legend');if(lg)lg.classList.add('show');return;}
+  el.textContent=coachSteps[coachI].t;el.classList.remove('done');}
+function coach(id){ // advance past the matched step even if the player skipped ahead
+  for(let i=coachI;i<coachSteps.length;i++){if(coachSteps[i].id===id){coachI=i+1;showCoach();return;}}}
+
+/* Confetti: DOM celebration at 3 stars. */
+function confetti(){const st=document.getElementById('stage');
+  const colors=['#ffd23f','#16b894','#ff7a59','#7aa7ff','#f26bd0'];
+  for(let i=0;i<70;i++){const d=document.createElement('div');d.className='cf';
+    d.style.left=(6+Math.random()*88)+'%';d.style.background=colors[i%colors.length];
+    d.style.animationDelay=(Math.random()*0.4)+'s';d.style.animationDuration=(1.6+Math.random()*1.2)+'s';
+    st.appendChild(d);setTimeout(()=>d.remove(),3400);}}
+/* ================= end GAME FEEL ================= */
+const undoStack=[];
+function updPieces(){document.getElementById('piecesN').textContent=items.length+(items.length===1?' piece':' pieces');}
+function snapVal(v){return snapOn?Math.round(v/0.1)*0.1:v;}
+
+/* ---------- collision (axis-aligned, rotation-aware) ---------- */
+const EPS=0.002;
+function footHalf(it){const d=it.group.userData.dims||[0.6,1,0.6];const r90=Math.abs(Math.sin(it.rot))>0.5;
+  return r90?{hx:d[2]/2,hz:d[0]/2}:{hx:d[0]/2,hz:d[2]/2};}
+function clampAxis(item,axis,target,cur,fixedOther,me,blockers){
+  let val=target;
+  for(const o of blockers){const oh=footHalf(o);
+    const oAxis=axis==='x'?o.x:o.z, oOther=axis==='x'?o.z:o.x;
+    const sumOther=axis==='x'?me.hz+oh.hz:me.hx+oh.hx;
+    if(Math.abs(fixedOther-oOther)>=sumOther-EPS)continue;          // no overlap on the perpendicular axis
+    const sumAxis=axis==='x'?me.hx+oh.hx:me.hz+oh.hz;
+    if(cur<=oAxis-sumAxis+EPS)val=Math.min(val,oAxis-sumAxis);      // approaching from the negative side
+    else if(cur>=oAxis+sumAxis-EPS)val=Math.max(val,oAxis+sumAxis); // from the positive side
+  }
+  return val;
+}
+function resolveCollision(item,tx,tz){
+  // wall-mounted uppers don't collide with floor units
+  if(item.type==='upperCabinet')return {x:tx,z:tz};
+  const me=footHalf(item);
+  const blockers=items.filter(o=>o.id!==item.id&&o.type!=='upperCabinet');
+  const x=clampAxis(item,'x',tx,item.x,tz,me,blockers);   // perpendicular check uses target z (move-and-slide)
+  const z=clampAxis(item,'z',tz,item.z,x,me,blockers);
+  return {x,z};
+}
+function placeAt(it,tx,tz){const d=it.group.userData.dims||[0.6,1,0.6];const r90=Math.abs(Math.sin(it.rot))>0.5;
+  const ex=(r90?d[2]:d[0])/2, ez=(r90?d[0]:d[2])/2;
+  const mx=ROOM.width/2-ex-0.05, mz=ROOM.depth/2-ez-0.05;
+  const cx=Math.max(-mx,Math.min(mx,tx)), cz=Math.max(-mz,Math.min(mz,tz));
+  const r=resolveCollision(it,cx,cz);it.x=r.x;it.z=r.z;
+  it.group.position.x=it.x;it.group.position.z=it.z;}
+
+function makeItemRecord(type,x,z,opts){
+  const it={id:idc++,type,x,z,rot:opts.rot||0,group:null};
+  it.feel={y:0,vy:0,ty:0,s:0.6,vs:0,rotCur:it.rot,tilt:0,wob:0,wobT:0};
+  if(type==='range'){it.sizeIn=opts.sizeIn||30;it.model=opts.model||'tem605';it.ovenOpen=!!opts.ovenOpen;it.mixer=null;it.action=null;it.loading=true;it.group=new THREE.Group();}
+  else it.group=buildFurniture(type);
+  positionGroup(it);scene.add(it.group);items.push(it);
+  if(type==='range')loadRangeInto(it);
+  updPieces();return it;
+}
+function loadRangeInto(it){
+  buildRangeGLB(it,(wrap,mixer,action)=>{it.group.add(wrap);it.mixer=mixer;it.action=action;it.loading=false;it.group.userData.dims=wrap.userData.dims;
+    if(it.ovenOpen&&action){action.paused=false;action.time=action.getClip().duration;}
+    applyOvenLight(it);
+    if(selectedId===it.id){decorate(it);}
+    evalKitchen();});
+}
+function rebuildRange(it){while(it.group.children.length)it.group.remove(it.group.children[0]);
+  it.mixer=null;it.action=null;it.ovenLight=null;it.loading=true;
+  if(it.feel){it.feel.s=0.7;}loadRangeInto(it);}
+function positionGroup(it){it.group.position.set(it.x,(it.feel?it.feel.y:0),it.z);
+  if(it.feel)it.feel.rotCur=it.rot;it.group.rotation.y=it.rot;}
+function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x.dispose&&x.dispose());}});}
+
+function overlapsAny(item,x,z){const me=footHalf(item);
+  return items.some(o=>{if(o.id===item.id||o.type==='upperCabinet')return false;const oh=footHalf(o);
+    return Math.abs(x-o.x)<me.hx+oh.hx-EPS&&Math.abs(z-o.z)<me.hz+oh.hz-EPS;});}
+function findFree(item,x,z){
+  if(item.type==='upperCabinet'||!overlapsAny(item,x,z))return {x,z};
+  const d=item.group.userData.dims||[0.6,1,0.6];const r90=Math.abs(Math.sin(item.rot))>0.5;
+  const ex=(r90?d[2]:d[0])/2,ez=(r90?d[0]:d[2])/2;
+  const inRoom=(nx,nz)=>Math.abs(nx)<=ROOM.width/2-ex-0.05&&Math.abs(nz)<=ROOM.depth/2-ez-0.05;
+  for(let r=0.3;r<6;r+=0.3)for(const[ax,az]of[[0,r],[r,0],[-r,0],[0,-r],[r,r],[-r,r],[r,-r],[-r,-r]]){
+    const nx=x+ax,nz=z+az;if(inRoom(nx,nz)&&!overlapsAny(item,nx,nz))return {x:nx,z:nz};}
+  return {x,z};
+}
+function addItem(type,x=0,z=0.6,opts={}){pushUndo();const it=makeItemRecord(type,snapVal(x),snapVal(z),opts);
+  const f=findFree(it,it.x,it.z);it.x=f.x;it.z=f.z;
+  it.group.position.x=it.x;it.group.position.z=it.z;
+  sfx('add');burst(it.x,0.55,it.z,{color:0xffd23f,count:18,size:0.045,up:1.5,grav:-3,life:0.7,spread:0.7});
+  if(type==='range')award('plug','Plugged In — 120V!','⚡');
+  coach('build');evalKitchen();
+  if(!opts.silent)selectItem(it.id);return it;}
+function removeItem(id,noUndo){if(!noUndo)pushUndo();const i=items.findIndex(x=>x.id===id);if(i<0)return;
+  const it=items[i];
+  if(!noUndo){sfx('poof');burst(it.x,0.5,it.z,{color:0xb9c3cb,count:20,size:0.055,up:0.9,grav:-0.6,life:0.6,spread:1.1});}
+  if(dragItem&&dragItem.id===id){dragItem=null;mode=null;}
+  scene.remove(it.group);disposeGroup(it.group);items.splice(i,1);
+  if(selectedId===id)selectItem(null);if(hoverId===id)hoverId=null;updPieces();
+  if(!noUndo)evalKitchen();}
+
+function clearDeco(it){['__ring','__hover'].forEach(n=>{const o=it.group.getObjectByName(n);if(o){it.group.remove(o);o.geometry.dispose();o.material.dispose();}});}
+function decorate(it){clearDeco(it);const d=it.group.userData.dims||[0.6,1,0.6];const r=Math.max(d[0],d[2])*0.72;
+  if(selectedId===it.id){const m=ring(r,0x0e7c66,0.95);m.name='__ring';it.group.add(m);}
+  else if(hoverId===it.id){const m=ring(r,0x16b894,0.5);m.name='__hover';it.group.add(m);}}
+function selectItem(id){const prev=selectedId;selectedId=id;items.forEach(decorate);renderInspector();updateCtx();}
+function setHover(id){if(hoverId===id)return;const prev=hoverId;hoverId=id;[prev,id].forEach(x=>{const it=items.find(i=>i.id===x);if(it)decorate(it);});}
+function toggleOven(it){it.ovenOpen=!it.ovenOpen;if(it.action){it.action.paused=false;it.action.timeScale=it.ovenOpen?1:-1;
+  if(it.ovenOpen&&it.action.time>=it.action.getClip().duration)it.action.time=0;
+  if(!it.ovenOpen&&it.action.time<=0)it.action.time=it.action.getClip().duration;}
+  sfx('whoosh');applyOvenLight(it);
+  if(it.ovenOpen)award('oven','Grand Opening','🔥');
+  renderInspector();updateCtx();}
+
+/* ---------- undo ---------- */
+function serialize(){return items.map(it=>({type:it.type,x:it.x,z:it.z,rot:it.rot,sizeIn:it.sizeIn,model:it.model,ovenOpen:it.ovenOpen}));}
+function pushUndo(){undoStack.push({state:serialize(),sel:selectedId});if(undoStack.length>40)undoStack.shift();document.getElementById('undo').disabled=false;}
+function restore(snap){items.slice().forEach(it=>removeItem(it.id,true));snap.state.forEach(s=>makeItemRecord(s.type,s.x,s.z,s));selectItem(null);}
+function undo(){if(!undoStack.length)return;const snap=undoStack.pop();restore(snap);
+  document.getElementById('undo').disabled=undoStack.length===0;evalKitchen();toast('Undo','↶');}
+
+/* ---------- catalog UI ---------- */
+const catEl=document.getElementById('catalog');
+CATEGORIES.forEach(cat=>{
+  const lab=document.createElement('div');lab.className='catlabel';lab.textContent=cat.label;catEl.appendChild(lab);
+  const grid=document.createElement('div');grid.className='grid';
+  cat.items.forEach(type=>{const hero=type==='range';const b=document.createElement('button');b.className='card'+(hero?' hero':'');
+    if(hero)b.innerHTML=`<span class="ic">${ICON[type]}</span><span class="htxt"><span class="nm">${NAME[type]}</span><span class="hsub">Star of the kitchen</span></span><span class="tag">120V</span>`;
+    else b.innerHTML=`<span class="ic">${ICON[type]}</span><span class="nm">${NAME[type]}</span>`;
+    b.onclick=()=>{addItem(type,0,0.6);toast('Added '+NAME[type],'＋');};grid.appendChild(b);});
+  catEl.appendChild(grid);
+});
+function swatches(el,arr,onPick){arr.forEach((x,i)=>{const b=document.createElement('button');b.className='sw'+(i===0?' active':'');b.style.background='#'+x.c.toString(16).padStart(6,'0');b.title=x.id;
+  b.onclick=()=>{onPick(x.c);[...el.children].forEach(c=>c.classList.remove('active'));b.classList.add('active');};el.appendChild(b);});}
+swatches(document.getElementById('floors'),FLOORS,c=>{floorMat.color.setHex(c);floorChanged=true;checkDesigner();sfx('click');});
+swatches(document.getElementById('walls'),WALLS,c=>{wallMat.color.setHex(c);leftWall.material.color.setHex(c);wallChanged=true;checkDesigner();sfx('click');});
+
+/* ---------- inspector ---------- */
+const insp=document.getElementById('inspector');
+let hoursPerDay=1.5;
+function savingsVal(){const useful=1.4*hoursPerDay*365;const elec=(useful/0.85)*0.17;const gas=((useful/0.40)/29.3)*1.50;return Math.max(0,Math.round(gas-elec));}
+function savingsHTML(){return `<div class="energy">
+  <h3>⚡ The 120V advantage</h3>
+  <div class="stat"><span class="big">$${savingsVal()}</span><span class="lbl">est. annual energy<br>savings vs gas</span></div>
+  <input class="slider" id="hrs" type="range" min="0.5" max="5" step="0.5" value="${hoursPerDay}">
+  <div class="srow"><span>Cooking time</span><span>${hoursPerDay} hr / day</span></div>
+  <ul>${BENEFITS.map(([k,v])=>`<li><span class="dot"></span><span><strong>${k}.</strong> ${v}</span></li>`).join('')}</ul>
+  <a class="cta" href="${PRODUCT}" target="_blank" rel="noreferrer">Explore WattSipper Ranges →</a>
+  <div class="disc">Illustrative estimate (US avg. rates). Swap in WattSipper's official figures before publishing.</div></div>`;}
+function bindSavings(){const h=insp.querySelector('#hrs');if(h)h.oninput=()=>{hoursPerDay=+h.value;const it=items.find(x=>x.id===selectedId);
+  // live update just the numbers without full re-render to keep slider smooth
+  insp.querySelector('.stat .big').textContent='$'+savingsVal();insp.querySelector('.srow span:last-child').textContent=hoursPerDay+' hr / day';};}
+function renderInspector(){
+  const it=items.find(x=>x.id===selectedId);
+  if(!it){insp.innerHTML=`<h2 class="ptitle">Design panel</h2>
+    <div class="emptyhint"><span class="e">👆</span>Select a piece in the room to edit it — or add a <strong>WattSipper 120V Range</strong> from Build Mode.</div>
+    ${savingsHTML()}`;bindSavings();return;}
+  let html=`<div class="selhead"><div class="ic">${ICON[it.type]}</div><div><h2>${NAME[it.type]}</h2>
+    <div class="meta">${it.type==='range'?(MODELS.find(m=>m.id===it.model).label+' · '+it.sizeIn+'"'):'Drag to position'}</div></div></div>
+    <div class="btnrow"><button id="rot">⟳ Rotate</button><button id="dup">⧉ Duplicate</button><button class="danger" id="del">🗑 Delete</button></div>`;
+  if(it.type==='range'){const s=SIZES.find(x=>x.id===it.sizeIn);
+    html+=`<h3 class="psec">Model</h3><div class="chipcol" id="models">${MODELS.map(m=>`<button class="modelchip ${m.id===it.model?'active':''}" data-m="${m.id}"><span class="mi">${m.icon}</span><span class="mt"><strong>${m.label}</strong><span>${m.blurb}</span></span></button>`).join('')}</div>
+      <h3 class="psec">Size</h3><div class="seg" id="sizes">${SIZES.map(x=>`<button data-s="${x.id}" class="${x.id===it.sizeIn?'active':''}">${x.label}</button>`).join('')}</div>
+      <p class="blurb">${s.blurb}</p>
+      <div class="toggle ${it.ovenOpen?'on':''}" id="oven"><span class="tl">🔥 Open oven door</span><span class="pill"></span></div>`;
+  }
+  html+=savingsHTML();insp.innerHTML=html;bindSavings();
+  insp.querySelector('#rot').onclick=()=>rotateSel();
+  insp.querySelector('#dup').onclick=()=>dupSel();
+  insp.querySelector('#del').onclick=()=>removeItem(it.id);
+  if(it.type==='range'){
+    insp.querySelectorAll('#models button').forEach(b=>b.onclick=()=>{if(it.model===b.dataset.m)return;pushUndo();it.model=b.dataset.m;sfx('add');rebuildRange(it);renderInspector();});
+    insp.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>{if(it.sizeIn===+b.dataset.s)return;pushUndo();it.sizeIn=+b.dataset.s;sfx('click');rebuildRange(it);renderInspector();});
+    insp.querySelector('#oven').onclick=()=>{pushUndo();toggleOven(it);};
+  }
+}
+function rotateSel(){const it=items.find(x=>x.id===selectedId);if(!it)return;pushUndo();
+  it.rot+=Math.PI/2;sfx('click');coach('rotate');evalKitchen();}
+function dupSel(){const it=items.find(x=>x.id===selectedId);if(!it)return;
+  if(it.type==='range')addItem('range',it.x+0.3,it.z+0.3,{sizeIn:it.sizeIn,model:it.model,ovenOpen:it.ovenOpen,rot:it.rot});
+  else addItem(it.type,it.x+0.3,it.z+0.3,{rot:it.rot});
+  toast('Duplicated','⧉');}
+
+/* ---------- contextual on-object toolbar ---------- */
+const ctxbar=document.getElementById('ctxbar'),ctxwrap=document.getElementById('ctxwrap');
+function ctxBtn(label,emoji,fn,cls){const b=document.createElement('button');if(cls)b.className=cls;
+  b.innerHTML=emoji+`<span class="lab">${label}</span>`;b.onclick=ev=>{ev.stopPropagation();fn();};return b;}
+function updateCtx(){
+  const it=items.find(x=>x.id===selectedId);
+  if(!it){ctxbar.classList.remove('show');return;}
+  ctxwrap.innerHTML='';
+  ctxwrap.appendChild(ctxBtn('Rotate (R)','⟳',rotateSel));
+  ctxwrap.appendChild(ctxBtn('Duplicate (D)','⧉',dupSel));
+  if(it.type==='range')ctxwrap.appendChild(ctxBtn('Oven (O)','🔥',()=>{pushUndo();toggleOven(it);},it.ovenOpen?'act':''));
+  const sep=document.createElement('span');sep.className='sep';ctxwrap.appendChild(sep);
+  ctxwrap.appendChild(ctxBtn('Delete (Del)','🗑',()=>removeItem(it.id),'del'));
+  ctxbar.classList.add('show');
+}
+const _v=new THREE.Vector3();
+function positionCtx(){
+  const it=items.find(x=>x.id===selectedId);if(!it){ctxbar.classList.remove('show');return;}
+  const d=it.group.userData.dims||[0.6,1,0.6];
+  _v.set(it.x,(d[1]||1)+0.35+(it.feel?it.feel.y:0),it.z);_v.project(camera);
+  if(_v.z>1){ctxbar.style.display='none';return;}ctxbar.style.display='';
+  const r=renderer.domElement.getBoundingClientRect();
+  ctxbar.style.left=(( _v.x*0.5+0.5)*r.width)+'px';
+  ctxbar.style.top=(((-_v.y*0.5+0.5)*r.height))+'px';
+}
+
+/* ---------- view / tools ---------- */
+let view='3d';
+function setView(v){view=v;document.getElementById('v3d').classList.toggle('active',v==='3d');document.getElementById('vtop').classList.toggle('active',v==='top');
+  tgt.theta=v==='top'?0:0.7;tgt.phi=v==='top'?0.0001:0.92;tgt.radius=v==='top'?10.5:8.6;}
+document.getElementById('v3d').onclick=()=>setView('3d');
+document.getElementById('vtop').onclick=()=>setView('top');
+document.getElementById('reset').onclick=()=>{tgt.theta=0.7;tgt.phi=0.92;tgt.radius=8.6;setView('3d');toast('Camera reset','⟲');};
+document.getElementById('snap').onclick=()=>{snapOn=!snapOn;document.getElementById('snap').classList.toggle('on',snapOn);grid.material.opacity=snapOn?0.85:0.5;toast(snapOn?'Grid snap on':'Grid snap off','🧲');};
+document.getElementById('undo').onclick=undo;
+document.getElementById('clear').onclick=()=>{if(!items.length)return;pushUndo();sfx('poof');
+  burst(0,0.6,0,{color:0xb9c3cb,count:26,size:0.06,up:1.2,grav:-1.5,life:0.7,spread:2.2});
+  items.slice().forEach(it=>removeItem(it.id,true));selectItem(null);evalKitchen();toast('Room cleared','🧹');};
+document.getElementById('snapshot').onclick=()=>{const wasSel=selectedId;ctxbar.classList.remove('show');renderer.render(scene,camera);const a=document.createElement('a');a.download='wattsipper-kitchen.png';a.href=renderer.domElement.toDataURL('image/png');a.click();if(wasSel)updateCtx();sfx('shutter');award('shutter','Shutterbug','📸');toast('Snapshot saved','⤓');};
+document.getElementById('mute').onclick=()=>{muted=!muted;
+  document.getElementById('mute').innerHTML=(muted?'🔇':'🔊')+'<span class="tip">Sound '+(muted?'off':'on')+'</span>';
+  toast(muted?'Sound off':'Sound on',muted?'🔇':'🔊');};
+function toast(msg,ic){const t=document.getElementById('toast');
+  if(t._lock&&Date.now()-t._lock<1800)return; // let achievement toasts finish their moment
+  t.classList.remove('gold');
+  t.innerHTML=(ic?`<span class="ti">${ic}</span>`:'')+msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1500);}
+
+/* mobile panel tabs */
+const lp=document.getElementById('leftPanel');
+document.getElementById('mBuild').onclick=()=>{lp.classList.toggle('open');insp.classList.remove('open');};
+document.getElementById('mEdit').onclick=()=>{insp.classList.toggle('open');lp.classList.remove('open');};
+
+/* ---------- camera + interaction ---------- */
+const sph={radius:14,theta:0.7,phi:0.95}, tgt={radius:8.6,theta:0.7,phi:0.92};
+function updateCamera(){
+  sph.radius+=(tgt.radius-sph.radius)*0.08;sph.theta+=(tgt.theta-sph.theta)*0.12;sph.phi+=(tgt.phi-sph.phi)*0.12;
+  const r=sph.radius,p=Math.max(0.0001,Math.min(Math.PI/2.15,sph.phi));
+  camera.position.set(target.x+r*Math.sin(p)*Math.sin(sph.theta),target.y+r*Math.cos(p),target.z+r*Math.sin(p)*Math.cos(sph.theta));
+  camera.lookAt(target);
+}
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+let mode=null,dragItem=null,last={x:0,y:0},downAt=0,moved=false;
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=((e.clientX-r.left)/r.width)*2-1;ndc.y=-((e.clientY-r.top)/r.height)*2+1;}
+function topGroup(o){while(o&&o.parent&&o.parent!==scene)o=o.parent;return o;}
+function pickItem(e){setNDC(e);ray.setFromCamera(ndc,camera);const hits=ray.intersectObjects(items.map(i=>i.group),true);
+  const v=hits.find(h=>h.object.visible&&h.object.name!=='__ring'&&h.object.name!=='__hover');return v?items.find(i=>i.group===topGroup(v.object)):null;}
+renderer.domElement.addEventListener('pointerdown',e=>{
+  const it=pickItem(e);moved=false;
+  if(it){pokeCandidate=(it.id===selectedId);mode='drag';dragItem=it;selectItem(it.id);
+    sfx('pop');if(it.feel){it.feel.ty=0.13;it.feel.s=1.04;}
+    renderer.domElement.style.cursor='grabbing';}
+  else{mode='orbit';last={x:e.clientX,y:e.clientY};}
+});
+window.addEventListener('pointermove',e=>{
+  if(mode==='drag'&&dragItem){
+    if(!moved){pushUndo();moved=true;coach('drag');} // snapshot only when an actual move begins
+    setNDC(e);ray.setFromCamera(ndc,camera);const hit=ray.intersectObject(floor);
+    if(hit.length)placeAt(dragItem,snapVal(hit[0].point.x),snapVal(hit[0].point.z));
+  } else if(mode==='orbit'&&(e.buttons&1)){
+    const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};
+    if(view==='3d'){tgt.theta-=dx*0.005;tgt.phi=Math.max(0.06,Math.min(Math.PI/2.15,tgt.phi-dy*0.005));}
+  } else if(!mode||mode==='orbit'){                 // idle hover affordance
+    const it=pickItem(e);setHover(it?it.id:null);renderer.domElement.style.cursor=it?'grab':'auto';
+  }
+});
+window.addEventListener('pointerup',()=>{
+  if(mode==='drag'&&dragItem){const it=dragItem;
+    if(it.feel)it.feel.ty=0;
+    if(moved){sfx('thunk');if(it.feel)it.feel.s=0.9;
+      const d=it.group.userData.dims||[0.6,1,0.6];
+      burst(it.x,0.04,it.z,{color:0xcdbfae,count:12,size:0.05,up:0.5,grav:-2.5,life:0.45,spread:Math.max(d[0],d[2])*0.8});
+      evalKitchen();}
+    else if(pokeCandidate&&it.feel){it.feel.wob=1;it.feel.wobT=0;it.feel.s=1.09;sfx('boing');}
+  }
+  pokeCandidate=false;mode=null;dragItem=null;renderer.domElement.style.cursor='auto';});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();tgt.radius=Math.max(3.5,Math.min(16,tgt.radius+e.deltaY*0.01));},{passive:false});
+
+/* keyboard shortcuts */
+window.addEventListener('keydown',e=>{
+  const tag=(document.activeElement&&document.activeElement.tagName)||'';
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return;}
+  const it=items.find(x=>x.id===selectedId);
+  if(e.key==='Escape'){selectItem(null);return;}
+  if(e.key.toLowerCase()==='g'){document.getElementById('snap').click();return;}
+  if(!it)return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeItem(it.id);}
+  else if(e.key.toLowerCase()==='r'){rotateSel();}
+  else if(e.key.toLowerCase()==='d'){dupSel();}
+  else if(e.key.toLowerCase()==='o'&&it.type==='range'){pushUndo();toggleOven(it);}
+  else if(e.key.startsWith('Arrow')){e.preventDefault();pushUndo();const st=snapOn?0.1:0.05;let tx=it.x,tz=it.z;
+    if(e.key==='ArrowLeft')tx-=st;if(e.key==='ArrowRight')tx+=st;if(e.key==='ArrowUp')tz-=st;if(e.key==='ArrowDown')tz+=st;
+    placeAt(it,tx,tz);evalKitchen();}
+});
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);
+const clock=new THREE.Clock();
+let steamT=0;
+function loop(){let dt=clock.getDelta();if(dt>0.05)dt=0.05;
+  items.forEach(it=>{if(it.mixer)it.mixer.update(dt);updFeel(it,dt);});
+  updParts(dt);
+  steamT+=dt;if(steamT>0.13){steamT=0;emitSteam();}
+  updateCamera();positionCtx();renderer.render(scene,camera);requestAnimationFrame(loop);}
+
+/* ---------- seed kitchen ---------- */
+const BACK=-ROOM.depth/2+CD/2+0.06;
+makeItemRecord('fridge',-2.1,BACK-0.04,{});
+makeItemRecord('baseCabinet',-1.3,BACK,{});
+const r0=makeItemRecord('range',-0.57,BACK,{sizeIn:30,model:'tem605'});
+makeItemRecord('counterRun',0.45,BACK,{});
+makeItemRecord('sink',1.5,BACK,{});
+makeItemRecord('plant',2.6,-1.9,{});
+selectItem(r0.id);
+evalKitchen();showCoach();
+resize();loop();
+let tries=0;const li=setInterval(()=>{tries++;if(!r0.loading||tries>40){const L=document.getElementById('loader');L.style.opacity='0';L.style.pointerEvents='none';setTimeout(()=>L.remove(),450);clearInterval(li);}},120);
+</script>
+</body>
+</html>
